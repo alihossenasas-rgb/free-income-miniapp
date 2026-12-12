@@ -251,7 +251,7 @@ function pollStatus() {
   let tries = 0;
   statusTimer = setInterval(() => {
     tries += 1;
-    if (tries > 20) { clearInterval(statusTimer); statusTimer = null; return; }
+    if (tries > 60) { clearInterval(statusTimer); statusTimer = null; return; }
     fetch(API_URL + '/status', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -284,6 +284,7 @@ function autoCheckTasks() {
   if (tasks.length) pollStatus();
 }
 sendAction({ action: 'sync' }).then(() => pollStatus());
+setInterval(() => { sendAction({ action: 'sync' }).then(() => pollStatus()); }, 20000);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden &&
       document.getElementById('screen-tasks').classList.contains('active')) {
