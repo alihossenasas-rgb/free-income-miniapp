@@ -284,7 +284,8 @@ function autoCheckTasks() {
   if (tasks.length) pollStatus();
 }
 sendAction({ action: 'sync' }).then(() => pollStatus());
-setInterval(() => { sendAction({ action: 'sync' }).then(() => pollStatus()); }, 60000);
+// No periodic sync: each sync costs scarce free-tier KV writes.
+// Sync happens on app open and after actions instead.
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden &&
       document.getElementById('screen-tasks').classList.contains('active')) {
@@ -317,9 +318,13 @@ function withdraw() {
   const amount = parseFloat(document.getElementById('wdAmount').value);
   if (!number || !amount) { toast('নম্বর আর পরিমাণ দিন'); return; }
   sendAction({ action: 'withdraw', method: method, number: number, amount: amount })
-    .then(r => toast(r && r.ok
-      ? '✅ উত্তোলনের অনুরোধ পাঠানো হয়েছে'
-      : 'সমস্যা হয়েছে, আবার চেষ্টা করুন'));
+    .then(r => {
+      if (r && r.ok) { toast('✅ উত্তোলনের অনুরোধ পাঠানো হয়েছে'); return; }
+      // Fallback: send via bot chat deep link (works even if API server is down)
+      toast('বট চ্যাটে পাঠানো হচ্ছে…');
+      tg.openTelegramLink('https://t.me/' + BOT_USERNAME + '?start=wd_' +
+        method + '_' + number + '_' + amount);
+    });
 }
 </script>
 </body>
