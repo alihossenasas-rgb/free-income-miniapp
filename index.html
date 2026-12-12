@@ -141,6 +141,7 @@ const q = new URLSearchParams(location.search);
 let balance = parseFloat(q.get('b') || '0');
 const refs = parseInt(q.get('r') || '0');
 let adsToday = parseInt(q.get('a') || '0');
+const adUnlock = parseInt(q.get('au') || '0');
 let tasks = [];
 try { tasks = JSON.parse(q.get('t') || '[]'); } catch (e) { tasks = []; }
 
@@ -151,7 +152,8 @@ document.getElementById('avatar').textContent = displayName.charAt(0);
 function renderBalance() {
   document.getElementById('balance').textContent = '৳' + balance.toFixed(2);
   document.getElementById('wdBalance').textContent = '৳' + balance.toFixed(2);
-  }
+  document.getElementById('adCount').textContent = adsToday + ' / 20';
+}
 renderBalance();
 document.getElementById('refInfo').textContent = 'রেফারেল: ' + refs + ' / 10';
 document.getElementById('refCount').textContent = refs;
@@ -182,14 +184,28 @@ function sendAction(obj) {
   }).then(r => r.json()).catch(() => ({ ok: false }));
 }
 
+function checkAdLock() {
+  const btn = document.getElementById('watchAdBtn');
+  if (adsToday >= 20 && adUnlock * 1000 > Date.now()) {
+    const hrs = Math.ceil((adUnlock * 1000 - Date.now()) / 3600000);
+    btn.disabled = true;
+    btn.textContent = '⏳ ' + hrs + ' ঘণ্টা পর আবার অ্যাড দেখতে পারবেন';
+    return true;
+  }
+  return false;
+}
+checkAdLock();
+
 let adController = null;
 function watchAd() {
+  if (checkAdLock()) { toast('২০টি অ্যাড শেষ, ১০ ঘণ্টা পর আবার'); return; }
   if (!ADSGRAM_BLOCK_ID) { toast('অ্যাড এখনো চালু হয়নি'); return; }
   if (!adController) adController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
   const btn = document.getElementById('watchAdBtn');
   btn.disabled = true; btn.textContent = 'অ্যাড চলছে…';
   adController.show().then(() => {
     balance += 30; adsToday += 1; renderBalance();
+    if (adsToday >= 20) { checkAdLock(); }
     toast('🎉 ৳30 যোগ হয়েছে! ব্যালেন্স: ৳' + balance.toFixed(2));
     let wait = 60;
     btn.textContent = '⏳ ' + wait + ' সেকেন্ড পর আবার';
