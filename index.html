@@ -139,9 +139,9 @@ const user = (tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
 const q = new URLSearchParams(location.search);
 
 let balance = parseFloat(q.get('b') || '0');
-const refs = parseInt(q.get('r') || '0');
+let refs = parseInt(q.get('r') || '0');
 let adsToday = parseInt(q.get('a') || '0');
-const adUnlock = parseInt(q.get('au') || '0');
+let adUnlock = parseInt(q.get('au') || '0');
 let tasks = [];
 try { tasks = JSON.parse(q.get('t') || '[]'); } catch (e) { tasks = []; }
 
@@ -260,6 +260,13 @@ function pollStatus() {
       if (!r || !r.items || !r.items.length) return;
       r.items.forEach(it => {
         if (typeof it.balance === 'number') { balance = it.balance; renderBalance(); }
+        if (it.type === 'sync') {
+          refs = it.refs; adsToday = it.ads; adUnlock = it.adUnlock || 0;
+          tasks = it.tasks || [];
+          document.getElementById('refInfo').textContent = 'রেফারেল: ' + refs + ' / 10';
+          document.getElementById('refCount').textContent = refs;
+          renderBalance(); renderTasks(); checkAdLock();
+        }
         if (it.type === 'task_check' && it.ok) {
           toast('🎉 চ্যানেল জয়েন করে ৳' + it.amount + ' পেয়েছেন!');
           tasks = tasks.filter(t => t.id !== it.taskId);
@@ -276,6 +283,7 @@ function autoCheckTasks() {
   tasks.forEach(t => sendAction({ action: 'task_check', taskId: t.id }));
   if (tasks.length) pollStatus();
 }
+sendAction({ action: 'sync' }).then(() => pollStatus());
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden &&
       document.getElementById('screen-tasks').classList.contains('active')) {
