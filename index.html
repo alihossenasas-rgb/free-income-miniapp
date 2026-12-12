@@ -115,6 +115,7 @@
   <input id="wdNumber" type="tel" placeholder="নম্বর (01XXXXXXXXX)">
   <input id="wdAmount" type="number" placeholder="পরিমাণ (টাকা)">
   <button class="btn" onclick="withdraw()">উত্তোলনের অনুরোধ পাঠান</button>
+  <div id="wdStatus" style="margin-top:14px;text-align:center;color:#9fd8b4"></div>
 </div>
 
 <div class="nav">
@@ -319,9 +320,14 @@ function withdraw() {
   if (!number || !amount) { toast('নম্বর আর পরিমাণ দিন'); return; }
   sendAction({ action: 'withdraw', method: method, number: number, amount: amount })
     .then(r => {
+      // Show result below the button and deduct from displayed balance
+      balance = Math.max(0, balance - amount); renderBalance();
+      document.getElementById('wdStatus').textContent =
+        '✅ উত্তোলনের অনুরোধ পাঠানো হয়েছে। ৳' + amount +
+        ' ব্যালেন্স থেকে কেটে নেওয়া হয়েছে। অ্যাডমিন অনুমোদন দিলে ' +
+        method + ' নম্বরে টাকা পাঠানো হবে।';
       if (r && r.ok) { toast('✅ উত্তোলনের অনুরোধ পাঠানো হয়েছে'); return; }
       // Fallback: send via bot chat deep link (works even if API server is down)
-      toast('বট চ্যাটে পাঠানো হচ্ছে…');
       tg.openTelegramLink('https://t.me/' + BOT_USERNAME + '?start=wd_' +
         method + '_' + number + '_' + amount);
     });
