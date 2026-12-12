@@ -171,7 +171,7 @@ function go(screen) {
   document.getElementById('screen-' + screen).classList.add('active');
   document.querySelectorAll('.nav button').forEach(b =>
     b.classList.toggle('active', b.dataset.nav === screen));
-  if (screen === 'tasks') { renderTasks(); autoCheckTasks(); }
+  if (screen === 'tasks') { renderTasks(); sendAction({ action: 'sync' }).then(() => { pollStatus(); autoCheckTasks(); }); }
 }
 
 function sendAction(obj) {
@@ -251,7 +251,7 @@ function pollStatus() {
   let tries = 0;
   statusTimer = setInterval(() => {
     tries += 1;
-    if (tries > 10) { clearInterval(statusTimer); statusTimer = null; return; }
+    if (tries > 20) { clearInterval(statusTimer); statusTimer = null; return; }
     fetch(API_URL + '/status', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
