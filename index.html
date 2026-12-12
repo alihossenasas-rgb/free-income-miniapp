@@ -171,7 +171,7 @@ function go(screen) {
   document.getElementById('screen-' + screen).classList.add('active');
   document.querySelectorAll('.nav button').forEach(b =>
     b.classList.toggle('active', b.dataset.nav === screen));
-  if (screen === 'tasks') renderTasks();
+  if (screen === 'tasks') { renderTasks(); autoCheckTasks(); }
 }
 
 function sendAction(obj) {
@@ -241,12 +241,47 @@ function renderTasks() {
 }
 
 function checkTask(taskId) {
-  sendAction({ action: 'task_check', taskId: taskId }).then(r => {
-    toast(r && r.ok
-      ? '✅ যাচাই হচ্ছে… জয়েন থাকলে টাকা ব্যালেন্সে যোগ হবে'
-      : 'সমস্যা হয়েছে, আবার চেষ্টা করুন');
-  });
+  toast('✅ যাচাই হচ্ছে…');
+  sendAction({ action: 'task_check', taskId: taskId }).then(() => pollStatus());
 }
+
+let statusTimer = null;
+function pollStatus() {
+  if (statusTimer) return;
+  let tries = 0;
+  statusTimer = setInterval(() => {
+    tries += 1;
+    if (tries > 10) { clearInterval(statusTimer); statusTimer = null; return; }
+    fetch(API_URL + '/status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ initData: tg.initData || '' }),
+    }).then(r => r.json()).then(r => {
+      if (!r || !r.items || !r.items.length) return;
+      r.items.forEach(it => {
+        if (typeof it.balance === 'number') { balance = it.balance; renderBalance(); }
+        if (it.type === 'task_check' && it.ok) {
+          toast('🎉 চ্যানেল জয়েন করে ৳' + it.amount + ' পেয়েছেন!');
+          tasks = tasks.filter(t => t.id !== it.taskId);
+          renderTasks();
+        } else if (it.type === 'task_check' && it.reason === 'not_joined') {
+          toast('⚠️ চ্যানেলে জয়েন করুন, তারপর টাকা যোগ হবে');
+        }
+      });
+    }).catch(() => {});
+  }, 3000);
+}
+
+function autoCheckTasks() {
+  tasks.forEach(t => sendAction({ action: 'task_check', taskId: t.id }));
+  if (tasks.length) pollStatus();
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden &&
+      document.getElementById('screen-tasks').classList.contains('active')) {
+    autoCheckTasks();
+  }
+});
 
 function shareRef() {
   const link = document.getElementById('refLink').textContent;
