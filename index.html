@@ -143,15 +143,17 @@ const adsToday = parseInt(q.get('a') || '0');
 let tasks = [];
 try { tasks = JSON.parse(q.get('t') || '[]'); } catch (e) { tasks = []; }
 
-document.getElementById('userName').textContent = user.first_name || 'ব্যবহারকারী';
-document.getElementById('avatar').textContent = (user.first_name || '?').charAt(0);
+const displayName = q.get('n') || user.first_name || 'ব্যবহারকারী';
+const uid = q.get('uid') || user.id || '';
+document.getElementById('userName').textContent = displayName;
+document.getElementById('avatar').textContent = displayName.charAt(0);
 document.getElementById('balance').textContent = '৳' + balance.toFixed(2);
 document.getElementById('wdBalance').textContent = '৳' + balance.toFixed(2);
 document.getElementById('refInfo').textContent = 'রেফারেল: ' + refs + ' / 10';
 document.getElementById('refCount').textContent = refs;
 document.getElementById('adCount').textContent = adsToday + ' / 20';
 document.getElementById('refLink').textContent =
-  'https://t.me/' + BOT_USERNAME + '?start=ref_' + (user.id || '');
+  'https://t.me/' + BOT_USERNAME + '?start=ref_' + uid;
 
 function toast(msg) {
   const t = document.getElementById('toast');
