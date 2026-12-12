@@ -284,7 +284,7 @@ function autoCheckTasks() {
   if (tasks.length) pollStatus();
 }
 sendAction({ action: 'sync' }).then(() => pollStatus());
-setInterval(() => { sendAction({ action: 'sync' }).then(() => pollStatus()); }, 20000);
+setInterval(() => { sendAction({ action: 'sync' }).then(() => pollStatus()); }, 60000);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden &&
       document.getElementById('screen-tasks').classList.contains('active')) {
