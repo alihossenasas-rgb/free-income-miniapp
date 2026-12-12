@@ -84,7 +84,7 @@
     <div class="row" style="margin-top:8px"><span>আজ দেখেছেন</span><b id="adCount">0 / 20</b></div>
   </div>
   <button class="btn" id="watchAdBtn" onclick="watchAd()">▶️ অ্যাড দেখুন</button>
-  <p class="small" style="margin-top:10px">অ্যাড শেষ হলেই টাকা ব্যালেন্সে যোগ হবে, বট মেসেজে জানিয়ে দেবে।</p>
+  <p class="small" style="margin-top:10px">অ্যাড শেষ হলেই টাকা ব্যালেন্সে যোগ হবে।</p>
 </div>
 
 <div class="screen" id="screen-tasks">
@@ -131,15 +131,16 @@
 // ---- config (filled in at deploy time) ----
 const ADSGRAM_BLOCK_ID = "65039";  // from partner.adsgram.ai
 const BOT_USERNAME = "freeincomeas_bot";
+const API_URL = "https://free-income-api.freeincomeas.workers.dev";
 
 const tg = window.Telegram.WebApp;
 tg.ready(); tg.expand();
 const user = (tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
 const q = new URLSearchParams(location.search);
 
-const balance = parseFloat(q.get('b') || '0');
+let balance = parseFloat(q.get('b') || '0');
 const refs = parseInt(q.get('r') || '0');
-const adsToday = parseInt(q.get('a') || '0');
+let adsToday = parseInt(q.get('a') || '0');
 let tasks = [];
 try { tasks = JSON.parse(q.get('t') || '[]'); } catch (e) { tasks = []; }
 
@@ -147,11 +148,13 @@ const displayName = q.get('n') || user.first_name || 'ব্যবহারক�
 const uid = q.get('uid') || user.id || '';
 document.getElementById('userName').textContent = displayName;
 document.getElementById('avatar').textContent = displayName.charAt(0);
-document.getElementById('balance').textContent = '৳' + balance.toFixed(2);
-document.getElementById('wdBalance').textContent = '৳' + balance.toFixed(2);
+function renderBalance() {
+  document.getElementById('balance').textContent = '৳' + balance.toFixed(2);
+  document.getElementById('wdBalance').textContent = '৳' + balance.toFixed(2);
+  }
+renderBalance();
 document.getElementById('refInfo').textContent = 'রেফারেল: ' + refs + ' / 10';
 document.getElementById('refCount').textContent = refs;
-document.getElementById('adCount').textContent = adsToday + ' / 20';
 document.getElementById('refLink').textContent =
   'https://t.me/' + BOT_USERNAME + '?start=ref_' + uid;
 
@@ -170,14 +173,13 @@ function go(screen) {
 }
 
 function sendAction(obj) {
-  // Inline-button launch has no sendData; route actions via /start payload.
-  let payload = '';
-  if (obj.action === 'ad_claim') payload = 'adclaim';
-  else if (obj.action === 'task_check') payload = 'task_' + obj.taskId;
-  else if (obj.action === 'withdraw')
-    payload = 'wd_' + obj.method + '_' + obj.number + '_' + obj.amount;
-  tg.openTelegramLink('https://t.me/' + BOT_USERNAME + '?start=' + payload);
-  tg.close();
+  // Silent in-app action via the API server; user stays in the app.
+  obj.initData = tg.initData || '';
+  return fetch(API_URL + '/action', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(obj),
+  }).then(r => r.json()).catch(() => ({ ok: false }));
 }
 
 let adController = null;
@@ -187,7 +189,19 @@ function watchAd() {
   const btn = document.getElementById('watchAdBtn');
   btn.disabled = true; btn.textContent = 'অ্যাড চলছে…';
   adController.show().then(() => {
-    sendAction({ action: 'ad_claim' });
+    balance += 30; adsToday += 1; renderBalance();
+    toast('🎉 ৳30 যোগ হয়েছে! ব্যালেন্স: ৳' + balance.toFixed(2));
+    let wait = 60;
+    btn.textContent = '⏳ ' + wait + ' সেকেন্ড পর আবার';
+    const timer = setInterval(() => {
+      wait -= 1;
+      if (wait <= 0) {
+        clearInterval(timer);
+        btn.disabled = false; btn.textContent = '▶️ আবার অ্যাড দেখুন';
+      } else {
+        btn.textContent = '⏳ ' + wait + ' সেকেন্ড পর আবার';
+      }
+    }, 1000);
   }).catch((result) => {
     const desc = (result && (result.description || result.error)) || 'unknown';
     toast('অ্যাড আসেনি: ' + desc);
@@ -211,7 +225,11 @@ function renderTasks() {
 }
 
 function checkTask(taskId) {
-  sendAction({ action: 'task_check', taskId: taskId });
+  sendAction({ action: 'task_check', taskId: taskId }).then(r => {
+    toast(r && r.ok
+      ? '✅ যাচাই হচ্ছে… জয়েন থাকলে টাকা ব্যালেন্সে যোগ হবে'
+      : 'সমস্যা হয়েছে, আবার চেষ্টা করুন');
+  });
 }
 
 function shareRef() {
@@ -238,7 +256,10 @@ function withdraw() {
   const number = document.getElementById('wdNumber').value.trim();
   const amount = parseFloat(document.getElementById('wdAmount').value);
   if (!number || !amount) { toast('নম্বর আর পরিমাণ দিন'); return; }
-  sendAction({ action: 'withdraw', method: method, number: number, amount: amount });
+  sendAction({ action: 'withdraw', method: method, number: number, amount: amount })
+    .then(r => toast(r && r.ok
+      ? '✅ উত্তোলনের অনুরোধ পাঠানো হয়েছে'
+      : 'সমস্যা হয়েছে, আবার চেষ্টা করুন'));
 }
 </script>
 </body>
