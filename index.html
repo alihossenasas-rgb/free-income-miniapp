@@ -85,6 +85,7 @@
   </div>
   <button class="btn" id="watchAdBtn" onclick="watchAd()">▶️ অ্যাড দেখুন</button>
   <p class="small" style="margin-top:10px">অ্যাড শেষ হলেই টাকা ব্যালেন্সে যোগ হবে, বট মেসেজে জানিয়ে দেবে।</p>
+  <p class="small" id="dbg" style="margin-top:6px;opacity:.6"></p>
 </div>
 
 <div class="screen" id="screen-tasks">
@@ -144,6 +145,10 @@ let tasks = [];
 try { tasks = JSON.parse(q.get('t') || '[]'); } catch (e) { tasks = []; }
 
 const displayName = q.get('n') || user.first_name || 'ব্যবহারকারী';
+document.getElementById('dbg').textContent =
+  'platform:' + (tg.platform || '?') + ' ver:' + (tg.version || '?') +
+  ' initData:' + ((tg.initData || '').length) +
+  ' hash:' + (location.hash ? location.hash.slice(0, 30) : 'none');
 const uid = q.get('uid') || user.id || '';
 document.getElementById('userName').textContent = displayName;
 document.getElementById('avatar').textContent = displayName.charAt(0);
