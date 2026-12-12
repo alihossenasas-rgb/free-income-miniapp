@@ -181,8 +181,9 @@ function watchAd() {
   btn.disabled = true; btn.textContent = 'অ্যাড চলছে…';
   adController.show().then(() => {
     sendAction({ action: 'ad_claim' });
-  }).catch(() => {
-    toast('অ্যাড শেষ হয়নি, আবার চেষ্টা করুন');
+  }).catch((result) => {
+    const desc = (result && (result.description || result.error)) || 'unknown';
+    toast('অ্যাড আসেনি: ' + desc);
     btn.disabled = false; btn.textContent = '▶️ অ্যাড দেখুন';
   });
 }
