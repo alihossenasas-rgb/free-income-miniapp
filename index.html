@@ -261,7 +261,7 @@ function pollStatus() {
       r.items.forEach(it => {
         if (typeof it.balance === 'number') { balance = it.balance; renderBalance(); }
         if (it.type === 'sync') {
-          refs = it.refs; adsToday = it.ads; adUnlock = it.adUnlock || 0;
+          refs = it.refs; adsToday = Math.max(adsToday, it.ads); adUnlock = it.adUnlock || 0;
           tasks = it.tasks || [];
           document.getElementById('refInfo').textContent = 'রেফারেল: ' + refs + ' / 10';
           document.getElementById('refCount').textContent = refs;
