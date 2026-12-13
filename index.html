@@ -115,7 +115,7 @@
   <input id="wdNumber" type="tel" placeholder="নম্বর (01XXXXXXXXX)">
   <input id="wdAmount" type="number" placeholder="পরিমাণ (টাকা)">
   <button class="btn" onclick="withdraw()">উত্তোলনের অনুরোধ পাঠান</button>
-  <div id="wdStatus" style="margin-top:14px;text-align:center;color:#9fd8b4"></div>
+  <div id="wdStatus" style="margin-top:14px"></div>
 </div>
 
 <div class="nav">
@@ -144,6 +144,7 @@ let refs = parseInt(q.get('r') || '0');
 let adsToday = parseInt(q.get('a') || '0');
 let adUnlock = parseInt(q.get('au') || '0');
 let tasks = [];
+let withdrawals = [];
 try { tasks = JSON.parse(q.get('t') || '[]'); } catch (e) { tasks = []; }
 
 const displayName = q.get('n') || user.first_name || 'ব্যবহারকারী';
@@ -167,12 +168,35 @@ function toast(msg) {
   setTimeout(() => t.style.display = 'none', 3200);
 }
 
+function renderWithdrawals() {
+  const box = document.getElementById('wdStatus');
+  if (!withdrawals.length) {
+    box.innerHTML = '<div class="card" style="text-align:center">এখনো কোনো উত্তোলনের অনুরোধ নেই।</div>';
+    return;
+  }
+  const label = {
+    pending: '⏳ প্রসেসিং — অ্যাডমিন যাচাই করছেন',
+    paid: '✅ সফল — টাকা পাঠানো হয়েছে',
+    rejected: '❌ ফেল — বাতিল, টাকা ব্যালেন্সে ফেরত দেওয়া হয়েছে',
+  };
+  box.innerHTML = '<h3 style="margin:6px 0 10px">উত্তোলনের অবস্থা</h3>' + withdrawals.map(w => {
+    const method = w.method === 'Nagad' ? 'নগদ' : 'বিকাশ';
+    const last4 = String(w.numberLast4 || '').replace(/\D/g, '').slice(-4);
+    const when = w.createdAt ? new Date(w.createdAt * 1000).toLocaleString('bn-BD') : '';
+    return '<div class="card"><div class="row"><b>৳' + Number(w.amount || 0).toFixed(2) +
+      '</b><span>' + (label[w.status] || w.status) + '</span></div>' +
+      '<div style="opacity:.75;margin-top:6px">' + method +
+      (last4 ? ' •••' + last4 : '') + (when ? ' • ' + when : '') + '</div></div>';
+  }).join('');
+}
+
 function go(screen) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-' + screen).classList.add('active');
   document.querySelectorAll('.nav button').forEach(b =>
     b.classList.toggle('active', b.dataset.nav === screen));
   if (screen === 'tasks') { renderTasks(); sendAction({ action: 'sync' }).then(() => { pollStatus(); autoCheckTasks(); }); }
+  if (screen === 'withdraw') { renderWithdrawals(); sendAction({ action: 'sync' }).then(() => pollStatus()); }
 }
 
 function sendAction(obj) {
@@ -264,9 +288,19 @@ function pollStatus() {
         if (it.type === 'sync') {
           refs = it.refs; adsToday = Math.max(adsToday, it.ads); adUnlock = it.adUnlock || 0;
           tasks = it.tasks || [];
+          if (Array.isArray(it.withdrawals)) { withdrawals = it.withdrawals; renderWithdrawals(); }
           document.getElementById('refInfo').textContent = 'রেফারেল: ' + refs + ' / 10';
           document.getElementById('refCount').textContent = refs;
           renderBalance(); renderTasks(); checkAdLock();
+        }
+        if (it.type === 'withdraw') {
+          if (it.ok) {
+            toast('⏳ উত্তোলন প্রসেসিংয়ে আছে');
+            sendAction({ action: 'sync' }).then(() => pollStatus());
+          } else {
+            toast('❌ উত্তোলন ফেল হয়েছে, আবার চেষ্টা করুন');
+            sendAction({ action: 'sync' }).then(() => pollStatus());
+          }
         }
         if (it.type === 'task_check' && it.ok) {
           toast('🎉 চ্যানেল জয়েন করে ৳' + it.amount + ' পেয়েছেন!');
@@ -288,11 +322,15 @@ sendAction({ action: 'sync' }).then(() => pollStatus());
 // No periodic sync: each sync costs scarce free-tier KV writes.
 // Sync happens on app open and after actions instead.
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden &&
-      document.getElementById('screen-tasks').classList.contains('active')) {
+  if (document.hidden) return;
+  if (document.getElementById('screen-tasks').classList.contains('active')) {
     autoCheckTasks();
   }
+  if (document.getElementById('screen-withdraw').classList.contains('active')) {
+    sendAction({ action: 'sync' }).then(() => pollStatus());
+  }
 });
+renderWithdrawals();
 
 function shareRef() {
   const link = document.getElementById('refLink').textContent;
@@ -318,15 +356,21 @@ function withdraw() {
   const number = document.getElementById('wdNumber').value.trim();
   const amount = parseFloat(document.getElementById('wdAmount').value);
   if (!number || !amount) { toast('নম্বর আর পরিমাণ দিন'); return; }
+  // Show processing status below the button right away, deduct locally
+  balance = Math.max(0, balance - amount); renderBalance();
+  withdrawals = [{
+    amount: amount, method: method, numberLast4: number.slice(-4),
+    status: 'pending', createdAt: Math.floor(Date.now() / 1000),
+  }].concat(withdrawals);
+  renderWithdrawals();
   sendAction({ action: 'withdraw', method: method, number: number, amount: amount })
     .then(r => {
-      // Show result below the button and deduct from displayed balance
-      balance = Math.max(0, balance - amount); renderBalance();
-      document.getElementById('wdStatus').textContent =
-        '✅ উত্তোলনের অনুরোধ পাঠানো হয়েছে। ৳' + amount +
-        ' ব্যালেন্স থেকে কেটে নেওয়া হয়েছে। অ্যাডমিন অনুমোদন দিলে ' +
-        method + ' নম্বরে টাকা পাঠানো হবে।';
-      if (r && r.ok) { toast('✅ উত্তোলনের অনুরোধ পাঠানো হয়েছে'); return; }
+      if (r && r.ok) {
+        toast('⏳ উত্তোলনের অনুরোধ পাঠানো হয়েছে — প্রসেসিং');
+        pollStatus();
+        setTimeout(() => sendAction({ action: 'sync' }).then(() => pollStatus()), 6000);
+        return;
+      }
       // Fallback: send via bot chat deep link (works even if API server is down)
       tg.openTelegramLink('https://t.me/' + BOT_USERNAME + '?start=wd_' +
         method + '_' + number + '_' + amount);
