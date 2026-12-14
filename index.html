@@ -223,7 +223,7 @@ checkAdLock();
 
 let adController = null;
 function watchAd() {
-  if (checkAdLock()) { toast('২০টি অ্যাড শেষ, ১০ ঘণ্টা পর আবার'); return; }
+  if (checkAdLock()) { toast('২০টি অ্যাড শেষ, ৫ ঘণ্টা পর আবার'); return; }
   if (!ADSGRAM_BLOCK_ID) { toast('অ্যাড এখনো চালু হয়নি'); return; }
   if (!adController) adController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
   const btn = document.getElementById('watchAdBtn');
