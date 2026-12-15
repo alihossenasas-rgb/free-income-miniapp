@@ -134,6 +134,7 @@
 <script>
 // ---- config (filled in at deploy time) ----
 const ADSGRAM_BLOCK_ID = "65585";  // from partner.adsgram.ai
+const APP_VERSION = 2;  // bump on every app update; server rejects older cached copies
 const BOT_USERNAME = "freeincomeas_bot";
 const API_URL = "https://free-income-api.freeincomeas.workers.dev";
 
@@ -205,6 +206,7 @@ function go(screen) {
 function sendAction(obj) {
   // Silent in-app action via the API server; user stays in the app.
   obj.initData = tg.initData || '';
+  obj.appVersion = APP_VERSION;
   return fetch(API_URL + '/action', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
