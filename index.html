@@ -134,7 +134,7 @@
 <script>
 // ---- config (filled in at deploy time) ----
 const ADSGRAM_BLOCK_ID = "65585";  // from partner.adsgram.ai
-const APP_VERSION = 2;  // bump on every app update; server rejects older cached copies
+const APP_VERSION = 3;  // bump on every app update; server rejects older cached copies
 const BOT_USERNAME = "freeincomeas_bot";
 const API_URL = "https://free-income-api.freeincomeas.workers.dev";
 
@@ -282,7 +282,7 @@ function pollStatus() {
   let tries = 0;
   statusTimer = setInterval(() => {
     tries += 1;
-    if (tries > 60) { clearInterval(statusTimer); statusTimer = null; return; }
+    if (tries > 20) { clearInterval(statusTimer); statusTimer = null; return; }
     fetch(API_URL + '/status', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -317,7 +317,7 @@ function pollStatus() {
         }
       });
     }).catch(() => {});
-  }, 1500);
+  }, 3000);
 }
 
 function autoCheckTasks() {
