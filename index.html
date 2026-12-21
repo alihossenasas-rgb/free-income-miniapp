@@ -100,9 +100,6 @@
   <div class="card">
     <div class="row"><span>প্রতিটি রেফারেলে</span><b>৳40</b></div>
     <div class="row" style="margin-top:8px"><span>আপনার মোট রেফারেল</span><b id="refCount">0</b></div>
-    <div class="row" style="margin-top:8px"><span>✅ সক্রিয় রেফারেল</span><b id="refActive" style="color:#16a34a">0</b></div>
-    <div class="row" style="margin-top:8px"><span>⚠️ নিষ্ক্রিয় রেফারেল</span><b id="refInactive" style="color:#dc2626">0</b></div>
-    <div style="margin-top:10px;font-size:13px;opacity:.85">টাকা তুলতে <b>১০ জন সক্রিয় রেফারেল</b> লাগবে — যারা নিজেরা অ্যাড দেখে ও কাজ করে। নিষ্ক্রিয়/ফেক রেফারেল থাকলে উত্তোলন বাতিল হবে।</div>
   </div>
   <div class="linkbox" id="refLink"></div>
   <button class="btn" onclick="shareRef()">📤 বন্ধুদের পাঠান</button>
@@ -137,7 +134,7 @@
 <script>
 // ---- config (filled in at deploy time) ----
 const ADSGRAM_BLOCK_ID = "65585";  // from partner.adsgram.ai
-const APP_VERSION = 4;  // bump on every app update; server rejects older cached copies
+const APP_VERSION = 5;  // bump on every app update; server rejects older cached copies
 const BOT_USERNAME = "freeincomeas_bot";
 const API_URL = "https://free-income-api.freeincomeas.workers.dev";
 
@@ -148,8 +145,6 @@ const q = new URLSearchParams(location.search);
 
 let balance = parseFloat(q.get('b') || '0');
 let refs = parseInt(q.get('r') || '0');
-let refsActive = parseInt(q.get('ra') || '0');
-let refsInactive = parseInt(q.get('ri') || '0');
 let adsToday = parseInt(q.get('a') || '0');
 let adUnlock = parseInt(q.get('au') || '0');
 let tasks = [];
@@ -167,13 +162,8 @@ function renderBalance() {
   document.getElementById('adCount').textContent = adsToday + (isUnlimited ? ' / ∞' : ' / 20');
 }
 renderBalance();
-function renderRefs() {
-  document.getElementById('refInfo').textContent = 'সক্রিয় রেফারেল: ' + refsActive + ' / 10';
-  document.getElementById('refCount').textContent = refs;
-  document.getElementById('refActive').textContent = refsActive;
-  document.getElementById('refInactive').textContent = refsInactive;
-}
-renderRefs();
+document.getElementById('refInfo').textContent = 'রেফারেল: ' + refs + ' / 10';
+document.getElementById('refCount').textContent = refs;
 document.getElementById('refLink').textContent =
   'https://t.me/' + BOT_USERNAME + '?start=ref_' + uid;
 
@@ -302,10 +292,11 @@ function pollStatus() {
       r.items.forEach(it => {
         if (typeof it.balance === 'number') { balance = it.balance; renderBalance(); }
         if (it.type === 'sync') {
-          refs = it.refs; refsActive = it.refsActive ?? refsActive; refsInactive = it.refsInactive ?? refsInactive; adsToday = Math.max(adsToday, it.ads); adUnlock = it.adUnlock || 0;
+          refs = it.refs; adsToday = Math.max(adsToday, it.ads); adUnlock = it.adUnlock || 0;
           tasks = it.tasks || [];
           if (Array.isArray(it.withdrawals)) { withdrawals = it.withdrawals; renderWithdrawals(); }
-          renderRefs();
+          document.getElementById('refInfo').textContent = 'রেফারেল: ' + refs + ' / 10';
+          document.getElementById('refCount').textContent = refs;
           renderBalance(); renderTasks(); checkAdLock();
         }
         if (it.type === 'withdraw') {
@@ -362,8 +353,8 @@ function copyRef() {
 
 function withdraw() {
   if (balance < 1000 || refs < 10) {
-    const msg = 'উত্তোলনের শর্ত: কমপক্ষে ৳1000 ব্যালেন্স আর ১০ জন সক্রিয় রেফারেল লাগবে।\n' +
-      'আপনার ব্যালেন্স ৳' + balance.toFixed(2) + ', সক্রিয় রেফারেল ' + refsActive + ' জন, নিষ্ক্রিয় ' + refsInactive + ' জন।';
+    const msg = 'উত্তোলনের শর্ত: কমপক্ষে ৳1000 ব্যালেন্স আর ১০টি রেফার লাগবে।\n' +
+      'আপনার ব্যালেন্স ৳' + balance.toFixed(2) + ', রেফারেল ' + refs + 'টি।';
     if (tg.showAlert) tg.showAlert(msg); else toast(msg);
     return;
   }
