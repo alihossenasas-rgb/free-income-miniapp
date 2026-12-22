@@ -134,7 +134,7 @@
 <script>
 // ---- config (filled in at deploy time) ----
 const ADSGRAM_BLOCK_ID = "65585";  // from partner.adsgram.ai
-const APP_VERSION = 5;  // bump on every app update; server rejects older cached copies
+const APP_VERSION = 6;  // bump on every app update; server rejects older cached copies
 const BOT_USERNAME = "freeincomeas_bot";
 const API_URL = "https://free-income-api.freeincomeas.workers.dev";
 
@@ -238,7 +238,7 @@ function watchAd() {
     balance += 30; adsToday += 1; renderBalance();
     if (adsToday >= 20) { checkAdLock(); }
     toast('🎉 ৳30 যোগ হয়েছে! ব্যালেন্স: ৳' + balance.toFixed(2));
-    let wait = isUnlimited ? 5 : 60;
+    let wait = isUnlimited ? 5 : 40;
     btn.textContent = '⏳ ' + wait + ' সেকেন্ড পর আবার';
     const timer = setInterval(() => {
       wait -= 1;
