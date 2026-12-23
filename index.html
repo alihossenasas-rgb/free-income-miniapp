@@ -75,7 +75,7 @@
   <div class="grid">
     <div class="tile" onclick="go('ads')"><div class="icon">📺</div><div class="title">অ্যাড দেখে আয়</div><div class="desc">প্রতিটা অ্যাডে ৳30</div></div>
     <div class="tile" onclick="go('tasks')"><div class="icon">📢</div><div class="title">চ্যানেল জয়েন</div><div class="desc">প্রতিটায় ৳50</div></div>
-    <div class="tile" onclick="go('refer')"><div class="icon">👥</div><div class="title">রেফার করে আয়</div><div class="desc">প্রতিজনে ৳40</div></div>
+    <div class="tile" onclick="go('refer')"><div class="icon">👥</div><div class="title">রেফার করে আয়</div><div class="desc" id="refTileReward">প্রতিজনে ৳70</div></div>
     <div class="tile" onclick="go('withdraw')"><div class="icon">💸</div><div class="title">টাকা উত্তোলন</div><div class="desc">বিকাশ / নগদ</div></div>
   </div>
 </div>
@@ -98,7 +98,8 @@
 <div class="screen" id="screen-refer">
   <h2>👥 রেফার করে আয়</h2>
   <div class="card">
-    <div class="row"><span>প্রতিটি রেফারেলে</span><b>৳40</b></div>
+    <div class="row"><span>প্রতিটি রেফারেলে</span><b id="refReward">৳70</b></div>
+    <div class="row" id="refPromoRow" style="margin-top:8px"><span>🔥 ২৪ ঘণ্টার অফার</span><b>আগামীকাল দুপুর ১:২০ পর্যন্ত</b></div>
     <div class="row" style="margin-top:8px"><span>আপনার মোট রেফারেল</span><b id="refCount">0</b></div>
   </div>
   <div class="linkbox" id="refLink"></div>
@@ -134,7 +135,7 @@
 <script>
 // ---- config (filled in at deploy time) ----
 const ADSGRAM_BLOCK_ID = "65585";  // from partner.adsgram.ai
-const APP_VERSION = 6;  // bump on every app update; server rejects older cached copies
+const APP_VERSION = 7;  // bump on every app update; server rejects older cached copies
 const BOT_USERNAME = "freeincomeas_bot";
 const API_URL = "https://free-income-api.freeincomeas.workers.dev";
 
@@ -145,6 +146,8 @@ const q = new URLSearchParams(location.search);
 
 let balance = parseFloat(q.get('b') || '0');
 let refs = parseInt(q.get('r') || '0');
+let referralReward = parseFloat(q.get('rr') || '70');
+let referralPromoEnd = parseInt(q.get('rpe') || '1798096800');
 let adsToday = parseInt(q.get('a') || '0');
 let adUnlock = parseInt(q.get('au') || '0');
 let tasks = [];
@@ -164,6 +167,14 @@ function renderBalance() {
 renderBalance();
 document.getElementById('refInfo').textContent = 'রেফারেল: ' + refs + ' / 10';
 document.getElementById('refCount').textContent = refs;
+function renderReferralReward() {
+  const active = referralPromoEnd * 1000 > Date.now() && referralReward >= 70;
+  const shown = active ? 70 : 40;
+  document.getElementById('refTileReward').textContent = 'প্রতিজনে ৳' + shown;
+  document.getElementById('refReward').textContent = '৳' + shown;
+  document.getElementById('refPromoRow').style.display = active ? 'flex' : 'none';
+}
+renderReferralReward();
 document.getElementById('refLink').textContent =
   'https://t.me/' + BOT_USERNAME + '?start=ref_' + uid;
 
@@ -293,10 +304,14 @@ function pollStatus() {
         if (typeof it.balance === 'number') { balance = it.balance; renderBalance(); }
         if (it.type === 'sync') {
           refs = it.refs; adsToday = Math.max(adsToday, it.ads); adUnlock = it.adUnlock || 0;
+          if (typeof it.referralReward === 'number') referralReward = it.referralReward;
+          if (typeof it.referralPromoEnd === 'number') referralPromoEnd = it.referralPromoEnd;
+          renderReferralReward();
           tasks = it.tasks || [];
           if (Array.isArray(it.withdrawals)) { withdrawals = it.withdrawals; renderWithdrawals(); }
           document.getElementById('refInfo').textContent = 'রেফারেল: ' + refs + ' / 10';
           document.getElementById('refCount').textContent = refs;
+renderReferralReward();
           renderBalance(); renderTasks(); checkAdLock();
         }
         if (it.type === 'withdraw') {
